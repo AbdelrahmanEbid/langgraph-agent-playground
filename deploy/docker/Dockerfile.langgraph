@@ -1,0 +1,83 @@
+# syntax=docker/dockerfile:1
+ARG TARGETPLATFORM=linux/amd64
+FROM --platform=$TARGETPLATFORM langchain/langgraph-api:3.12@sha256:e16870b99690c944706cf5964fe3aa4c30158ff4611e41f6329f78f6fb3c3383 AS base
+
+# Set timezone
+ENV TZ=Europe/Berlin
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
+# Create work directory
+WORKDIR /app
+
+# Stage 1: Install dependencies
+FROM base AS dependencies
+
+# Copy requirements first for better caching
+COPY deploy/config/requirements.minimal.txt /app/requirements.txt
+
+# Install Python dependencies
+RUN PYTHONDONTWRITEBYTECODE=1 pip install --no-cache-dir \
+    -c /api/constraints.txt \
+    -r /app/requirements.txt
+
+# Stage 2: Setup overrides and source
+FROM dependencies AS application
+
+# Copy entire project structure
+COPY . /app/
+
+# Create UI directories
+RUN mkdir -p /app/src/.langgraph_api/ui/public
+
+# Create a simple placeholder index.html while UI bundler builds
+RUN printf '%s\n' \
+    '<!DOCTYPE html>' \
+    '<html>' \
+    '<head>' \
+    '    <title>LangGraph UI Loading...</title>' \
+    '    <style>' \
+    '        body { font-family: Arial, sans-serif; text-align: center; padding: 50px; }' \
+    '        .loader { border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; width: 40px; height: 40px; animation: spin 2s linear infinite; margin: 20px auto; }' \
+    '        @keyframes spin { 0%% { transform: rotate(0deg); } 100%% { transform: rotate(360deg); } }' \
+    '    </style>' \
+    '</head>' \
+    '<body>' \
+    '    <h1>LangGraph UI</h1>' \
+    '    <div class="loader"></div>' \
+    '    <p>UI bundler is building the interface...</p>' \
+    '    <p>Please refresh in a moment.</p>' \
+    '    <script>' \
+    '        setTimeout(function(){ window.location.reload(); }, 5000);' \
+    '    </script>' \
+    '</body>' \
+    '</html>' > /app/src/.langgraph_api/ui/public/index.html
+
+# Setup project configuration
+RUN set -ex && \
+    for line in '[project]' \
+    'name = "project"' \
+    'version = "0.1"' \
+    '[tool.setuptools.package-data]' \
+    '"*" = ["**/*"]'; do \
+    echo "$line" >> /app/pyproject.toml; \
+    done
+
+# Environment variables
+ENV LANGCHAIN_TRACING_V2=false
+ENV BYPASS_LICENSE_CHECK=true
+ENV BYPASS_METADATA_SUBMISSION=true
+ENV PYTHONPATH=/app
+
+# Set working directory
+WORKDIR /app/src
+
+# # Health check
+# HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+#     CMD curl -f http://localhost:8000/ok || exit 1
+
+EXPOSE 8000
+
+# Use LangGraph API entry point instead of direct uvicorn
+# This ensures LangGraph routes are registered along with custom routes
+# The base image uses /storage/entrypoint.sh as ENTRYPOINT, so we just need CMD
+CMD ["--config", "/app/langgraph.json"]

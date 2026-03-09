@@ -1,0 +1,17 @@
+{
+  "dependencies": [
+    "."
+  ],
+  "graphs": {},
+  "env": ".env",
+  "python_version": "3.12",
+  "dockerfile_lines": [],
+  "store": {
+    "provider": "postgres",
+    "connection_string": "postgresql://langgraph:langgraph@agent_postgres:5432/langgraph"
+  },
+  "checkpointer": {
+    "provider": "postgres",
+    "connection_string": "postgresql://langgraph:langgraph@agent_postgres:5432/langgraph"
+  }
+}

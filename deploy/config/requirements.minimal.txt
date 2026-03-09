@@ -1,0 +1,27 @@
+# Minimal requirements for LangGraph API
+# Core dependencies
+langgraph>=0.0.1
+langchain>=0.1.0
+langchain-core>=0.1.0
+langchain-community>=0.0.1
+
+# API and web framework
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+
+# Database drivers
+psycopg[binary]>=3.1.0
+redis>=5.0.0
+
+# Utilities
+python-dotenv>=1.0.0
+httpx>=0.24.0
+
+
+langchain-google-genai
+langsmith
+typing-extensions
+google-genai
+langgraph-cli

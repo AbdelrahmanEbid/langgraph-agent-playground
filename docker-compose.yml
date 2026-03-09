@@ -1,0 +1,115 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database with vector extension - Optimized for LangGraph
+  agent_postgres:
+    container_name: agent_postgres
+    image: pgvector/pgvector:pg15
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-langgraph}
+      POSTGRES_USER: ${POSTGRES_USER:-langgraph}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-langgraph}
+    ports:
+      - "${POSTGRES_PORT:-5436}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # PostgreSQL performance tuning
+    command: >
+      postgres
+      -c max_connections=200
+      -c shared_buffers=256MB
+      -c effective_cache_size=768MB
+      -c work_mem=16MB
+      -c maintenance_work_mem=128MB
+      -c random_page_cost=1.1
+      -c effective_io_concurrency=200
+      -c min_wal_size=1GB
+      -c max_wal_size=2GB
+      -c checkpoint_completion_target=0.9
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-langgraph} -d ${POSTGRES_DB:-langgraph}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - default
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 256M
+
+  # Redis Cache - Shared across all API instances (Optimized)
+  agent_redis:
+    image: redis:7-alpine
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    container_name: agent_redis
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - default
+
+  # LangGraph API - Scalable stateless instances
+  # Remove container_name to allow multiple replicas
+  # Scale with: docker-compose up --scale agent_api=3
+  agent_api:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.langgraph
+    # Remove fixed port mapping - let Docker assign random ports
+    expose:
+      - "8000"
+
+    ports:
+      - "${LANGGRAPH_PORT:-8000}:8000"
+    environment:
+      LANGSERVE_GRAPHS: "${LANGSERVE_GRAPHS:-{}}"
+      LANGGRAPH_AUTH: "${LANGGRAPH_AUTH}"
+      LANGGRAPH_STORE: "${LANGGRAPH_STORE}"
+      LANGGRAPH_CHECKPOINTER: "${LANGGRAPH_CHECKPOINTER}"
+      LANGGRAPH_HTTP: "${LANGGRAPH_HTTP}"
+      LANGGRAPH_UI_BUNDLER: "${LANGGRAPH_UI_BUNDLER:-true}"
+
+      # Concurrent runs per instance (default: 10)
+      LANGGRAPH_CONCURRENT_RUNS: "${LANGGRAPH_CONCURRENT_RUNS:-20}"
+      
+      # Python performance optimizations
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    env_file:
+      - .env
+    depends_on:
+      agent_postgres:
+        condition: service_healthy
+      agent_redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - default
+    # Optimized resource limits for production
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: '2'
+        reservations:
+          memory: 1G
+          cpus: '0.5'
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  clusterix_agent:
+    external: true
