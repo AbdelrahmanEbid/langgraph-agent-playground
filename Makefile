@@ -1,4 +1,4 @@
-.PHONY: help build up down restart logs clean scale test network
+.PHONY: help build up down restart logs clean scale test network cli-prompt cli-smoke
 
 help: ## Show this help message
 	@echo 'Usage: make [target]'
@@ -44,6 +44,13 @@ scale: network ## Scale API instances (usage: make scale N=3)
 
 test: ## Run tests in API container
 	docker compose exec agent_api pytest
+
+cli-prompt: ## Run one prompt against the local agent (usage: make cli-prompt PROMPT="list todos for user 5")
+	@if [ -z "$(PROMPT)" ]; then echo 'Usage: make cli-prompt PROMPT="your prompt"'; exit 1; fi
+	python -m scripts.cli.run_agent_prompt --prompt "$(PROMPT)"
+
+cli-smoke: ## Run a small CLI smoke suite against the local agent API
+	python -m scripts.cli.smoke_todos
 
 shell-api: ## Open shell in API container
 	docker compose exec agent_api bash
