@@ -3,7 +3,8 @@
     "."
   ],
   "graphs": {
-    "todo_agent": "./src/agent.py:graph"
+    "todo_agent": "./src/agents/todos/agent.py:graph",
+    "post_agent": "./src/agents/posts/agent.py:graph"
   },
   "env": ".env",
   "python_version": "3.12",

@@ -22,7 +22,11 @@ def _flatten_content(content: Any) -> str:
     return str(content)
 
 
-async def resolve_assistant(url: str, assistant_id: str | None = None) -> tuple[Any, str]:
+async def resolve_assistant(
+    url: str,
+    assistant_id: str | None = None,
+    graph_id: str | None = None,
+) -> tuple[Any, str]:
     client = get_client(url=url)
     if assistant_id:
         return client, assistant_id
@@ -30,12 +34,28 @@ async def resolve_assistant(url: str, assistant_id: str | None = None) -> tuple[
     assistants = await client.assistants.search()
     if not assistants:
         raise RuntimeError("No assistants were found on the local LangGraph server.")
+
+    if graph_id:
+        matched = [item for item in assistants if item.get("graph_id") == graph_id or item.get("name") == graph_id]
+        if not matched:
+            raise RuntimeError(f"No assistant found for graph_id '{graph_id}'.")
+        return client, matched[0]["assistant_id"]
+
     return client, assistants[0]["assistant_id"]
 
 
-async def run_prompt(prompt: str, url: str | None = None, assistant_id: str | None = None) -> str:
+async def run_prompt(
+    prompt: str,
+    url: str | None = None,
+    assistant_id: str | None = None,
+    graph_id: str | None = None,
+) -> str:
     resolved_url = url or os.getenv("LANGGRAPH_API_URL", "http://localhost:8000")
-    client, resolved_assistant_id = await resolve_assistant(resolved_url, assistant_id)
+    client, resolved_assistant_id = await resolve_assistant(
+        resolved_url,
+        assistant_id=assistant_id,
+        graph_id=graph_id,
+    )
     thread = await client.threads.create()
 
     final_text = ""
