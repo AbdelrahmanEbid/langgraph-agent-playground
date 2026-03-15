@@ -6,11 +6,13 @@ import os
 
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.agents import create_agent
+from langchain.agents.middleware import dynamic_prompt, ModelRequest
 
 from src.agents.todos.tools import TODO_TOOLS
+from src.agents.context import UserContext
 
 
-SYSTEM_PROMPT = """
+_BASE_PROMPT = """
 You are a Todo Operations Assistant for DummyJSON.
 
 Your responsibilities:
@@ -36,6 +38,34 @@ DummyJSON simulates writes; create/update/delete are mock operations that return
 """.strip()
 
 
+def _user_context_section(ctx: UserContext) -> str:
+    """Build a human-readable user-info block from the runtime context."""
+    pairs = [
+        ("Name", ctx.user_name),
+        ("ID", ctx.user_id),
+        ("Email", ctx.user_email),
+        ("Role", ctx.user_role),
+        ("Preferred language", ctx.user_language),
+        ("Timezone", ctx.user_timezone),
+        ("Location", ctx.user_location),
+        ("Notes", ctx.extra_notes),
+    ]
+    lines = [f"  - {label}: {value}" for label, value in pairs if value]
+    if not lines:
+        return ""
+    return (
+        "\nCurrent user information:\n"
+        + "\n".join(lines)
+        + "\nAddress the user by name when appropriate and tailor responses to their context."
+    )
+
+
+@dynamic_prompt
+def _system_prompt(request: ModelRequest) -> str:
+    ctx: UserContext = request.runtime.context
+    return _BASE_PROMPT + _user_context_section(ctx)
+
+
 llm = ChatGoogleGenerativeAI(
     model=os.getenv("GOOGLE_MODEL", "gemini-2.5-flash-lite"),
     temperature=0,
@@ -46,5 +76,6 @@ llm = ChatGoogleGenerativeAI(
 graph = create_agent(
     model=llm,
     tools=TODO_TOOLS,
-    system_prompt=SYSTEM_PROMPT,
+    middleware=[_system_prompt],
+    context_schema=UserContext,
 )
