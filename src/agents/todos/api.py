@@ -4,7 +4,7 @@ from typing import Any
 
 import httpx
 
-from src.dtos import (
+from src.agents.todos.dtos import (
     DeleteTodoResponseDTO,
     RandomTodoResponseDTO,
     TodoItemDTO,

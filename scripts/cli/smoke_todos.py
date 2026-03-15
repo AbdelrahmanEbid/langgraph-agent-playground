@@ -19,7 +19,7 @@ PROMPTS = [
 async def main() -> None:
     for prompt in PROMPTS:
         print(f"\n>>> {prompt}")
-        print(await run_prompt(prompt))
+        print(await run_prompt(prompt, graph_id="todo_agent"))
 
 
 if __name__ == "__main__":

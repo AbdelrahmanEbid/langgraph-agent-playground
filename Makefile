@@ -1,4 +1,4 @@
-.PHONY: help build up down restart logs clean scale test network cli-prompt cli-smoke
+.PHONY: help build up down restart logs clean scale test network cli-prompt cli-prompt-graph cli-smoke cli-smoke-todos cli-smoke-posts
 
 help: ## Show this help message
 	@echo 'Usage: make [target]'
@@ -49,8 +49,19 @@ cli-prompt: ## Run one prompt against the local agent (usage: make cli-prompt PR
 	@if [ -z "$(PROMPT)" ]; then echo 'Usage: make cli-prompt PROMPT="your prompt"'; exit 1; fi
 	python -m scripts.cli.run_agent_prompt --prompt "$(PROMPT)"
 
+cli-prompt-graph: ## Run one prompt against a specific graph (usage: make cli-prompt-graph GRAPH=post_agent PROMPT="search posts for love")
+	@if [ -z "$(PROMPT)" ]; then echo 'Usage: make cli-prompt-graph GRAPH=todo_agent|post_agent PROMPT="your prompt"'; exit 1; fi
+	@if [ -z "$(GRAPH)" ]; then echo 'Usage: make cli-prompt-graph GRAPH=todo_agent|post_agent PROMPT="your prompt"'; exit 1; fi
+	python -m scripts.cli.run_agent_prompt --graph-id "$(GRAPH)" --prompt "$(PROMPT)"
+
 cli-smoke: ## Run a small CLI smoke suite against the local agent API
 	python -m scripts.cli.smoke_todos
+
+cli-smoke-todos: ## Run todo-agent smoke suite
+	python -m scripts.cli.smoke_todos
+
+cli-smoke-posts: ## Run post-agent smoke suite
+	python -m scripts.cli.smoke_posts
 
 shell-api: ## Open shell in API container
 	docker compose exec agent_api bash
