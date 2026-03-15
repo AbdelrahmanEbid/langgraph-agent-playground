@@ -4,7 +4,7 @@ from typing import Any
 
 import httpx
 
-from src.post_dtos import (
+from src.agents.posts.dtos import (
     DeletePostResponseDTO,
     PostCommentsResponseDTO,
     PostItemDTO,

@@ -5,9 +5,9 @@ from __future__ import annotations
 import os
 
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langgraph.prebuilt import create_react_agent
+from langchain.agents import create_agent
 
-from src.post_tools import POST_TOOLS
+from src.agents.posts.tools import POST_TOOLS
 
 
 SYSTEM_PROMPT = """
@@ -46,8 +46,8 @@ llm = ChatGoogleGenerativeAI(
 )
 
 
-graph = create_react_agent(
+graph = create_agent(
     model=llm,
     tools=POST_TOOLS,
-    prompt=SYSTEM_PROMPT,
+    system_prompt=SYSTEM_PROMPT,
 )

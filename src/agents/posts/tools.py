@@ -4,7 +4,7 @@ from typing import Any
 
 from langchain_core.tools import tool
 
-from src.post_dtos import (
+from src.agents.posts.dtos import (
     CreatePostRequestDTO,
     DeletePostRequestDTO,
     GetPostRequestDTO,
@@ -15,7 +15,7 @@ from src.post_dtos import (
     SearchPostsRequestDTO,
     UpdatePostRequestDTO,
 )
-from src.services.post_api_service import PostApiService, PostApiServiceError
+from src.agents.posts.api import PostApiService, PostApiServiceError
 
 
 post_api_service = PostApiService()

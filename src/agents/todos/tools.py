@@ -4,7 +4,7 @@ from typing import Any
 
 from langchain_core.tools import tool
 
-from src.dtos import (
+from src.agents.todos.dtos import (
     CreateTodoRequestDTO,
     DeleteTodoRequestDTO,
     GetTodoRequestDTO,
@@ -13,7 +13,7 @@ from src.dtos import (
     UpdateTodoRequestDTO,
     UserTodosRequestDTO,
 )
-from src.services.todo_api_service import TodoApiService, TodoApiServiceError
+from src.agents.todos.api import TodoApiService, TodoApiServiceError
 
 
 todo_api_service = TodoApiService()
